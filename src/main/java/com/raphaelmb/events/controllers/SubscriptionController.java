@@ -16,13 +16,23 @@ import org.springframework.web.bind.annotation.*;
 public class SubscriptionController {
     private final SubscriptionService subscriptionService;
 
-    @PostMapping({"/{prettyName}", "/{prettyName}/{userId}"})
-    public ResponseEntity<SubscriptionResponseDto> createNewSubscription(
+    @PostMapping("/{prettyName}")
+    public ResponseEntity<SubscriptionResponseDto> createNewSubscriptionWithoutReferral(
+            @PathVariable String prettyName,
+            @Valid @RequestBody SubscriptionRequestDto subscriptionRequestDto
+            ) {
+        var result = subscriptionService.createSubscriptionWithoutReferral(subscriptionRequestDto, prettyName);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    @PostMapping("/{prettyName}/referrals/{referrerId}")
+    public ResponseEntity<SubscriptionResponseDto> createNewSubscriptionFromReferral(
             @PathVariable String prettyName,
             @Valid @RequestBody SubscriptionRequestDto subscriptionRequestDto,
-            @Positive @PathVariable(required = false) Integer userId
-            ) {
-        var result = subscriptionService.createSubscription(subscriptionRequestDto, prettyName, userId);
+            @Positive @PathVariable Integer referrerId
+    ) {
+        var result = subscriptionService.createSubscriptionWithReferral(subscriptionRequestDto, prettyName, referrerId);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }

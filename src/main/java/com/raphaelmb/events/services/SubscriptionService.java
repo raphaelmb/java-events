@@ -5,9 +5,7 @@ import com.raphaelmb.events.dtos.SubscriptionResponseDto;
 import com.raphaelmb.events.entities.Event;
 import com.raphaelmb.events.entities.Subscription;
 import com.raphaelmb.events.entities.User;
-import com.raphaelmb.events.exceptions.EventNotFoundException;
-import com.raphaelmb.events.exceptions.SubscriptionAlreadyExistsException;
-import com.raphaelmb.events.exceptions.UserIndicatorNotFound;
+import com.raphaelmb.events.exceptions.*;
 import com.raphaelmb.events.repositories.EventRepository;
 import com.raphaelmb.events.repositories.SubscriptionRepository;
 import com.raphaelmb.events.repositories.UserRepository;
@@ -23,26 +21,32 @@ public class SubscriptionService {
     private final UserRepository userRepository;
 
     @Transactional
-    public SubscriptionResponseDto createSubscription(
-            SubscriptionRequestDto subscriptionRequestDto,
-            String prettyName,
-            Integer userId
-    ) {
+    public SubscriptionResponseDto createSubscriptionWithoutReferral(SubscriptionRequestDto subscriptionRequestDto, String prettyName) {
+        User subscriber = findOrCreateUser(subscriptionRequestDto);
+        return createSubscription(prettyName, subscriber, null);
+    }
+
+    @Transactional
+    public SubscriptionResponseDto createSubscriptionWithReferral(SubscriptionRequestDto subscriptionRequestDto, String prettyName, Integer referrerId) {
+        User referrer = userRepository.findById(referrerId).orElseThrow(UserNotFoundException::new);
+        User subscriber = findOrCreateUser(subscriptionRequestDto);
+        return createSubscription(prettyName, subscriber, referrer);
+    }
+
+    private SubscriptionResponseDto createSubscription(String prettyName, User subscriber, User referrer) {
         Event event = eventRepository.findByPrettyName(prettyName).orElseThrow(EventNotFoundException::new);
-        User user = findOrCreateUser(subscriptionRequestDto);
 
-        var subscriptionExists = subscriptionRepository.existsByEventAndSubscriber(event, user);
-        if (subscriptionExists) throw new SubscriptionAlreadyExistsException();
+        if (subscriptionRepository.existsByEventAndSubscriber(event, subscriber)) throw new SubscriptionAlreadyExistsException();
 
-        User indicator = userRepository.findById(userId).orElseThrow(UserIndicatorNotFound::new);
+        if (referrer != null && referrer.getId().equals(subscriber.getId())) throw new SelfReferralNotAllowedException();
 
         Subscription subscription = Subscription.builder()
-                .subscriber(user)
+                .subscriber(subscriber)
                 .event(event)
-                .indication(indicator)
+                .indication(referrer)
                 .build();
-        var result = subscriptionRepository.save(subscription);
 
+        var result = subscriptionRepository.save(subscription);
         return toSubscriptionResponseDto(result);
     }
 

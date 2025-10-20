@@ -1,10 +1,7 @@
 package com.raphaelmb.events.common;
 
 import com.raphaelmb.events.dtos.ErrorDto;
-import com.raphaelmb.events.exceptions.EventNotFoundException;
-import com.raphaelmb.events.exceptions.SubscriptionAlreadyExistsException;
-import com.raphaelmb.events.exceptions.UserIndicatorNotFound;
-import com.raphaelmb.events.exceptions.UserNotFoundException;
+import com.raphaelmb.events.exceptions.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -46,6 +43,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UserIndicatorNotFound.class)
     public ResponseEntity<ErrorDto> handleUserIndicatorNotFound(UserIndicatorNotFound ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorDto(ex.getMessage()));
+    }
+
+    @ExceptionHandler(SelfReferralNotAllowedException.class)
+    public ResponseEntity<ErrorDto> handleSelfReferralNotAllowed(SelfReferralNotAllowedException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorDto(ex.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)
