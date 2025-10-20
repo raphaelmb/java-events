@@ -1,0 +1,8 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: db-events
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql
+    ports:
+      - "3306:3306"
