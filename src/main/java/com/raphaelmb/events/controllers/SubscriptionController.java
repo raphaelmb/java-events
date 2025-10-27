@@ -1,5 +1,7 @@
 package com.raphaelmb.events.controllers;
 
+import com.raphaelmb.events.dtos.SubscriptionRankingByUser;
+import com.raphaelmb.events.dtos.SubscriptionRankingItem;
 import com.raphaelmb.events.dtos.SubscriptionRequestDto;
 import com.raphaelmb.events.dtos.SubscriptionResponseDto;
 import com.raphaelmb.events.services.SubscriptionService;
@@ -9,6 +11,8 @@ import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/subscription")
@@ -36,4 +40,20 @@ public class SubscriptionController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
+
+    @GetMapping("/{prettyName}/ranking")
+    public ResponseEntity<List<SubscriptionRankingItem>> getCompleteRanking(@PathVariable String eventPrettyName) {
+        var result = subscriptionService.getCompleteRanking(eventPrettyName);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/{prettyName}/ranking/{userId}")
+    public ResponseEntity<SubscriptionRankingByUser> getCompleteRanking(
+            @PathVariable String eventPrettyName,
+            @Positive @PathVariable Integer userId
+            ) {
+        var result = subscriptionService.getRankingByUser(eventPrettyName, userId);
+        return ResponseEntity.ok(result);
+    }
+
 }

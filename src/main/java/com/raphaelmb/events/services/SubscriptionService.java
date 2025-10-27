@@ -1,5 +1,7 @@
 package com.raphaelmb.events.services;
 
+import com.raphaelmb.events.dtos.SubscriptionRankingByUser;
+import com.raphaelmb.events.dtos.SubscriptionRankingItem;
 import com.raphaelmb.events.dtos.SubscriptionRequestDto;
 import com.raphaelmb.events.dtos.SubscriptionResponseDto;
 import com.raphaelmb.events.entities.Event;
@@ -12,6 +14,11 @@ import com.raphaelmb.events.repositories.UserRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.stream.IntStream;
 
 @Service
 @AllArgsConstructor
@@ -31,6 +38,33 @@ public class SubscriptionService {
         User referrer = userRepository.findById(referrerId).orElseThrow(UserNotFoundException::new);
         User subscriber = findOrCreateUser(subscriptionRequestDto);
         return createSubscription(prettyName, subscriber, referrer);
+    }
+
+    public List<SubscriptionRankingItem> getCompleteRanking(String eventPrettyName) {
+        Integer top3SubscriptionRanking = 3;
+        return getRanking(eventPrettyName, top3SubscriptionRanking);
+    }
+
+    // This needs refactoring to do direct sql query
+    public SubscriptionRankingByUser getRankingByUser(String eventPrettyName, Integer userId) {
+        List<SubscriptionRankingItem> ranking = getRanking(eventPrettyName, Integer.MAX_VALUE);
+
+        SubscriptionRankingItem item = ranking.stream()
+                .filter(i -> i.getUserId().equals(userId)).findFirst().orElseThrow(UserIndicatorNotFound::new);
+
+        OptionalInt position = IntStream.range(0, ranking.size())
+                .filter(p -> ranking.get(p).getUserId().equals(userId)).findFirst();
+
+        if (position.isEmpty()) {
+            throw new RuntimeException();
+        }
+
+        return new SubscriptionRankingByUser(item, position.getAsInt() + 1);
+    }
+
+    private List<SubscriptionRankingItem> getRanking(String eventPrettyName, Integer total) {
+        Event event = eventRepository.findByPrettyName(eventPrettyName).orElseThrow(EventNotFoundException::new);
+        return subscriptionRepository.generateRanking(event.getId(), total);
     }
 
     private SubscriptionResponseDto createSubscription(String prettyName, User subscriber, User referrer) {
